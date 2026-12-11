@@ -80,7 +80,7 @@ public ValueTask DisposeAsync();
 
 Disposes the runner, and if there is an active worker, it begins the process of stopping that worker. Completes once the worker has stopped.
 
-If a delayed release is pending, it is stopped, and release happens immediately.
+If a delayed release is pending, it is cancelled, and release happens immediately.
 
 If the active worker is still starting, this won't cancel or interrupt it. Once it has finished starting, it will be stopped.
 
