@@ -31,10 +31,10 @@ public T UnsetBit(int idx);
 Returns a copy of the number with the bit at position `idx` set to `0`.
 
 ```csharp
-public static T FromBits(params bool[] bits);
+public static T FromBits(params ReadOnlySpan<bool> bits);
 ```
 
-Constructs a number `T` from an array of booleans ordered from least to most significant bit.
+Constructs a number `T` from a span of booleans ordered from least to most significant bit.
 
 ## Examples
 

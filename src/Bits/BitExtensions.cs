@@ -35,7 +35,7 @@ public static class BitExtensions
 
         public T UnsetBit(int idx) => ReplaceBit(number, idx, value: false);
 
-        public static T FromBits(params bool[] bits)
+        public static T FromBits(params ReadOnlySpan<bool> bits)
         {
             var result = T.Zero;
             for (var i = 0; i < bits.Length; i++)
