@@ -114,7 +114,7 @@ public sealed class RunSingle<TWorker>(ILoggerFactory loggerFactory) : IWorkerPr
                 throw new InvalidOperationException();
             }
 
-            return Task.FromResult(new WorkerLease<TWorker>(workerContext.Worker, IDisposable.NullDisposable));
+            return Task.FromResult(new WorkerLease<TWorker>(workerContext.Worker, Disposable.Null));
         }
     }
 }

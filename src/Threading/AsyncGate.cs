@@ -21,7 +21,7 @@ public sealed class AsyncGate : IAsyncDisposable
             userCount++;
         }
 
-        return IDisposable.FromCallback(() =>
+        return Disposable.FromCallback(() =>
         {
             lock (lockObj)
             {
