@@ -133,7 +133,7 @@ protected override async Task OnStartingAsync(WorkerStartingContext startingCont
 {
     // Set up a continuation which only runs if this worker starts.
     backgroundTask = startingContext.Completed.ContinueWith(_ => RunBackgroundTaskAsync(), 
-        CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);
+        CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default).Unwrap();
 
     // Do some other work, and if theres an exception, the continuation is automatically cancelled.
 }
