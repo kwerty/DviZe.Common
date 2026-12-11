@@ -52,6 +52,22 @@ public sealed class AsyncLazy<T>
         }
     }
 
+    public bool TryGetValue(out T value)
+    {
+        lock (lockObj)
+        {
+            if (currRequest == null
+                || !currRequest.Result.IsCompletedSuccessfully)
+            {
+                value = default;
+                return false;
+            }
+
+            value = currRequest.Result.Result;
+            return true;
+        }
+    }
+
     sealed class Request(Func<CancellationToken, Task<T>> valueFactory)
     {
         readonly CancellationTokenSource cts = new();

@@ -34,6 +34,14 @@ If a vote to cancel succeeds (see below), `OperationCanceledException` will be t
 
 * The value factory is not required to honour cancellation.
 
+### TryGetValue
+
+```csharp
+public bool TryGetValue(out T value);
+```
+
+Returns `true` once a value has been generated. Never starts an attempt.
+
 ## Examples
 
 The lazy is defined as follows.
