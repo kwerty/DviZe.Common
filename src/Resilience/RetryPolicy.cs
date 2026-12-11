@@ -59,6 +59,12 @@ public sealed class RetryPolicy : IDelayGenerator
             return false;
         }
 
+        if (BaseDelay == TimeSpan.Zero)
+        {
+            delay = TimeSpan.Zero;
+            return true;
+        }
+
         var factor = BackoffType switch
         {
             RetryPolicyBackoffType.Constant => 1.0,
