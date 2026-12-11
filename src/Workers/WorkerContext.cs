@@ -35,8 +35,8 @@ public sealed class WorkerContext<TWorker> : WorkerContext, IAsyncDisposable whe
 
     public WorkerContext(TWorker worker, ILoggerFactory loggerFactory)
     {
-        ArgumentNullException.ThrowIfNull(worker);
-        ArgumentNullException.ThrowIfNull(loggerFactory);
+        ArgumentNullException.ThrowIfNull(worker, nameof(worker));
+        ArgumentNullException.ThrowIfNull(loggerFactory, nameof(loggerFactory));
 
         if (Interlocked.Exchange(ref worker.context, this) != null)
         {
