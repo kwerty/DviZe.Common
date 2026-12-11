@@ -14,7 +14,7 @@ public RetryPolicy(TimeSpan baseDelay, int? maxRetries = null, RetryPolicyBackof
 
 `backoffType` controls how the delay grows. Defaults to `Constant`, with `Linear` and `Exponential` options.
 
-`maxDelay` caps the delay regardless of backoff growth. If `null`, the cap defaults to `TimeSpan.MaxValue`.
+`maxDelay` is the maximum delay between attempts. Defaults to the .NET timer maximum.
 
 ## IDelayGenerator
 

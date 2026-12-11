@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Kwerty.DviZe.Common;
+using System;
 
 namespace Kwerty.DviZe.Resilience;
 
@@ -13,14 +14,15 @@ public sealed class RetryPolicy : IDelayGenerator
 
     public RetryPolicy(TimeSpan baseDelay, int? maxRetries = null, RetryPolicyBackoffType backoffType = RetryPolicyBackoffType.Constant, TimeSpan? maxDelay = null)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(baseDelay, TimeSpan.Zero, nameof(baseDelay));
+        ArgumentOutOfRangeException.ThrowIfOutOfRange(baseDelay, TimeSpan.Zero, TimeSpan.MaxTimerDelay, nameof(baseDelay));
         if (maxRetries.HasValue
             && maxRetries.Value < 0)
         {
             throw new ArgumentOutOfRangeException(nameof(maxRetries));
         }
         if (maxDelay.HasValue
-            && maxDelay.Value <= TimeSpan.Zero)
+            && (maxDelay.Value <= TimeSpan.Zero
+                || maxDelay.Value > TimeSpan.MaxTimerDelay))
         {
             throw new ArgumentOutOfRangeException(nameof(maxDelay));
         }
@@ -29,7 +31,7 @@ public sealed class RetryPolicy : IDelayGenerator
         MaxRetries = maxRetries;
         BackoffType = backoffType;
         MaxDelay = maxDelay;
-        effectiveMaxDelay = maxDelay ?? TimeSpan.MaxValue;
+        effectiveMaxDelay = maxDelay ?? TimeSpan.MaxTimerDelay;
     }
 
     public TimeSpan BaseDelay { get; }

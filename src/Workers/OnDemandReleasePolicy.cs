@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Kwerty.DviZe.Common;
+using System;
 
 namespace Kwerty.DviZe.Workers;
 
@@ -11,7 +12,8 @@ public sealed class OnDemandReleasePolicy
         if (Type == OnDemandReleasePolicyType.ReleaseAfterDelay)
         {
             if (!delay.HasValue
-                || delay.Value == TimeSpan.Zero)
+                || delay.Value <= TimeSpan.Zero
+                || delay.Value > TimeSpan.MaxTimerDelay)
             {
                 throw new ArgumentOutOfRangeException(nameof(delay));
             }
