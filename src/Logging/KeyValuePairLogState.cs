@@ -3,21 +3,26 @@ using System.Collections.Generic;
 
 namespace Kwerty.DviZe.Logging;
 
-public class KeyValuePairLogState(List<KeyValuePair<string, object>> pairs = null)
+public class KeyValuePairLogState(IReadOnlyList<KeyValuePair<string, object>> pairs = null)
     : IReadOnlyList<KeyValuePair<string, object>>
 {
-    List<KeyValuePair<string, object>> pairs = pairs;
-    bool hasComputed;
+    List<KeyValuePair<string, object>> computedPairs;
 
     List<KeyValuePair<string, object>> GetKeyValuePairs()
     {
-        if (!hasComputed)
+        if (computedPairs == null)
         {
-            hasComputed = true;
-            pairs ??= [];
-            OnComputingKeyValuePairs(pairs);
+            computedPairs = [];
+
+            if (pairs != null)
+            {
+                computedPairs.AddRange(pairs);
+            }
+
+            OnComputingKeyValuePairs(computedPairs);
         }
-        return pairs;
+
+        return computedPairs;
     }
 
     IEnumerator<KeyValuePair<string, object>> IEnumerable<KeyValuePair<string, object>>.GetEnumerator()
