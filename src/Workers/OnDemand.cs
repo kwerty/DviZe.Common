@@ -189,6 +189,7 @@ public sealed class OnDemand<TWorker> : IWorkerProvider<TWorker>, IAsyncDisposab
                 }
 
                 delayedRelease?.Dispose();
+                delayedRelease = null;
                 userCount++;
 
                 return IDisposable.FromCallback(Leave);
