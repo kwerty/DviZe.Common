@@ -56,44 +56,54 @@ public sealed class OnDemand<TWorker> : IWorkerProvider<TWorker>, IAsyncDisposab
         => throw new NotSupportedException();
 
     /// <summary>
-    /// Provides access to the shared worker. The returned <see cref="WorkerLease{TWorker}"/>
-    /// includes a <c>Releaser</c> which should be disposed when the worker is no longer
-    /// in use (not required if <c>ReleasePolicy == NeverRelease</c>).
+    /// Provides access to the shared worker. The lease's <c>Releaser</c> should be disposed once the worker is no longer in use.
     /// </summary>
-    public async Task<WorkerLease<TWorker>> LeaseAsync(CancellationToken cancellationToken = default)
+    public async Task<OnDemandLease<TWorker>> LeaseAsync(CancellationToken cancellationToken = default)
     {
         while (true)
         {
             Session session;
+            Task prevSessionStopped = null;
 
             lock (lockObj)
             {
                 ObjectDisposedException.ThrowIf(closed, this);
 
                 if (currSession == null
-                    || currSession.IsClosed)
+                    || currSession.State == WorkerState.Stopped
+                    || (currSession.State == WorkerState.Stopping && options.AllowOverlappingWorkers))
                 {
                     currSession = new Session(options, workerFactory, loggerFactory);
                     _ = sessionRunner.StartWorkerAsync(currSession, CancellationToken.None); // Completes synchronously.
+                }
+                else if (currSession.State == WorkerState.Stopping)
+                {
+                    prevSessionStopped = currSession.Stopped;
                 }
 
                 session = currSession;
             }
 
-            IDisposable sessionReleaser;
-
-            try
+            if (prevSessionStopped != null)
             {
-                sessionReleaser = await session.JoinAsync(cancellationToken).ConfigureAwait(false);
-            }
-            catch (SessionClosedException)
-            {
+                await prevSessionStopped.WaitAsync(cancellationToken).ConfigureAwait(false);
                 continue;
             }
 
-            return new WorkerLease<TWorker>(session.Worker, sessionReleaser);
+            try
+            {
+                var (sessionReleaser, mayHaveStartedWorker) = await session.JoinAsync(cancellationToken).ConfigureAwait(false);
+                return new OnDemandLease<TWorker>(session.Worker, sessionReleaser, mayHaveStartedWorker);
+            }
+            catch (SessionStoppingException)
+            {
+                continue;
+            }
         }
     }
+
+    async Task<WorkerLease<TWorker>> IWorkerProvider<TWorker>.LeaseAsync(CancellationToken cancellationToken)
+        => await LeaseAsync(cancellationToken).ConfigureAwait(false);
 
     public async ValueTask DisposeAsync()
     {
@@ -130,24 +140,26 @@ public sealed class OnDemand<TWorker> : IWorkerProvider<TWorker>, IAsyncDisposab
                 canRetry: options.RetryPolicy.HasFlag(OnDemandRetryPolicy.RetryAfterWorkerFailedToStart));
         }
 
-        public bool IsClosed => Context.StoppingToken.IsCancellationRequested;
+        public WorkerState State => Context.State;
+
+        public Task Stopped => Context.Stopped;
 
         public TWorker Worker => workerContext?.Worker;
 
-        public async Task<IDisposable> JoinAsync(CancellationToken cancellationToken)
+        public async Task<(IDisposable Releaser, bool MayHaveStartedWorker)> JoinAsync(CancellationToken cancellationToken)
         {
             IDisposable initGateReleaser = null;
 
             lock (Context.LockObj)
             {
-                if (IsClosed)
+                if (Context.StoppingToken.IsCancellationRequested)
                 {
-                    throw new SessionClosedException();
+                    throw new SessionStoppingException();
                 }
 
                 if (Worker != null)
                 {
-                    return Join();
+                    return (Join(), MayHaveStartedWorker: false);
                 }
 
                 initGateReleaser = initGate.Enter();
@@ -163,7 +175,12 @@ public sealed class OnDemand<TWorker> : IWorkerProvider<TWorker>, IAsyncDisposab
                 {
                     didInit = TrySetWorkerContext(workerContext);
 
-                    return Join();
+                    if (Context.StoppingToken.IsCancellationRequested)
+                    {
+                        throw new SessionStoppingException();
+                    }
+
+                    return (Join(), MayHaveStartedWorker: true);
                 }
             }
             finally
@@ -183,11 +200,6 @@ public sealed class OnDemand<TWorker> : IWorkerProvider<TWorker>, IAsyncDisposab
         {
             lock (Context.LockObj)
             {
-                if (IsClosed)
-                {
-                    throw new SessionClosedException();
-                }
-
                 delayedRelease?.Dispose();
                 delayedRelease = null;
                 userCount++;
@@ -201,7 +213,7 @@ public sealed class OnDemand<TWorker> : IWorkerProvider<TWorker>, IAsyncDisposab
             lock (Context.LockObj)
             {
                 if (--userCount > 0
-                    || IsClosed)
+                    || Context.StoppingToken.IsCancellationRequested)
                 {
                     return;
                 }
@@ -310,5 +322,5 @@ public sealed class OnDemand<TWorker> : IWorkerProvider<TWorker>, IAsyncDisposab
         }
     }
 
-    sealed class SessionClosedException : Exception;
+    sealed class SessionStoppingException : Exception;
 }

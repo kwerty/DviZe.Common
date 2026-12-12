@@ -17,10 +17,11 @@ If a `workerFactory` is not provided, `TWorker` **must** have a parameterless co
 
 ### OnDemandOptions
 
-| Property          | Type                      | Description
-| :--               | :--                       | :--
-| `RetryPolicy`     | `OnDemandRetryPolicy`     | Defines retry behavior.
-| `ReleasePolicy`   | `OnDemandReleasePolicy`   | Defines release behavior.
+| Property                    | Type                      | Description
+| :--                         | :--                       | :--
+| `RetryPolicy`               | `OnDemandRetryPolicy`     | Defines retry behavior.
+| `ReleasePolicy`             | `OnDemandReleasePolicy`   | Defines release behavior.
+| `AllowOverlappingWorkers`   | `bool`                    | Whether a new worker can start while the previous one is still stopping.
 
 ### OnDemandRetryPolicy
 
@@ -51,12 +52,14 @@ If a `workerFactory` is not provided, `TWorker` **must** have a parameterless co
 ### LeaseAsync
 
 ```csharp
-public Task<WorkerLease<TWorker>> LeaseAsync(CancellationToken cancellationToken = default);
+public Task<OnDemandLease<TWorker>> LeaseAsync(CancellationToken cancellationToken = default);
 ```
 
-Provides access to a shared worker. The returned `WorkerLease<TWorker>` includes the worker and a `Releaser` (`IDisposable`).
+Provides access to a shared worker. The returned `OnDemandLease<TWorker>` includes the worker and a `Releaser` (`IDisposable`).
 
 The `Releaser` **must** be disposed when the worker is no longer in use to trigger the release policy. Otherwise the worker will remain active for the remainder of the runner's lifetime. If the `ReleasePolicy` is set to `NeverRelease`, disposing the releaser is not required.
+
+The lease's `MayHaveStartedWorker` hint says whether the call may have started the worker, in which case a caller might want to prevent further cancellation. A worker's start is shared, so every caller that waited on it gets the same hint.
 
 If the worker factory throws an exception, or if the worker fails to start due to an exception, then the exception is thrown here. If retries are not enabled (default), subsequent calls to `LeaseAsync` will throw the same exception.
 

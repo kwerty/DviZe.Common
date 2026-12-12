@@ -10,5 +10,7 @@ public sealed class OnDemandOptions
         init => field = value ?? OnDemandReleasePolicy.Default;
     } = OnDemandReleasePolicy.Default;
 
+    public bool AllowOverlappingWorkers { get; init; }
+
     public static OnDemandOptions Default { get; } = new();
 }
