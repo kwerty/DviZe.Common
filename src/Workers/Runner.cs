@@ -10,11 +10,28 @@ namespace Kwerty.DviZe.Workers;
 /// <summary>
 /// Executes and manages multiple instances of workers of type <typeparamref name="TWorker"/>.
 /// </summary>
-public sealed class Runner<TWorker>(ILoggerFactory loggerFactory) : IAsyncDisposable where TWorker : Worker
+public sealed class Runner<TWorker> : IAsyncDisposable where TWorker : Worker
 {
     readonly Lock lockObj = new();
+    readonly RunnerOptions options;
+    readonly ILoggerFactory loggerFactory;
     readonly List<WorkerContext<TWorker>> workerContexts = [];
+    TaskCompletionSource wakeSrc;
     bool closed;
+
+    public Runner(RunnerOptions options, ILoggerFactory loggerFactory)
+    {
+        ArgumentNullException.ThrowIfNull(options, nameof(options));
+        ArgumentNullException.ThrowIfNull(loggerFactory, nameof(loggerFactory));
+
+        this.options = options;
+        this.loggerFactory = loggerFactory;
+    }
+
+    public Runner(ILoggerFactory loggerFactory)
+        : this(RunnerOptions.Default, loggerFactory)
+    {
+    }
 
     public async Task StartWorkerAsync(TWorker worker, CancellationToken cancellationToken = default)
     {
@@ -22,11 +39,33 @@ public sealed class Runner<TWorker>(ILoggerFactory loggerFactory) : IAsyncDispos
 
         var workerContext = new WorkerContext<TWorker>(worker, loggerFactory);
 
-        lock (lockObj)
+        while (true)
         {
-            ObjectDisposedException.ThrowIf(closed, this);
+            Task wake;
 
-            workerContexts.Add(workerContext);
+            lock (lockObj)
+            {
+                ObjectDisposedException.ThrowIf(closed, this);
+
+                if (!options.MaxConcurrentWorkers.HasValue
+                    || workerContexts.Count < options.MaxConcurrentWorkers)
+                {
+                    workerContexts.Add(workerContext);
+                    break;
+                }
+                else if (options.WaitWhenAtCapacity
+                    || workerContexts.Any(x => x.StoppingToken.IsCancellationRequested))
+                {
+                    wakeSrc ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    wake = wakeSrc.Task;
+                }
+                else
+                {
+                    throw new InvalidOperationException(); // At capacity.
+                }
+            }
+
+            await wake.WaitAsync(cancellationToken).ConfigureAwait(false);
         }
 
         try
@@ -39,15 +78,16 @@ public sealed class Runner<TWorker>(ILoggerFactory loggerFactory) : IAsyncDispos
             throw;
         }
 
-        _ = workerContext.Stopped.ContinueWith(_ => RemoveWorkerContext(), 
+        _ = workerContext.Stopped.ContinueWith(_ => RemoveWorkerContext(),
             CancellationToken.None, TaskContinuationOptions.RunContinuationsAsynchronously, TaskScheduler.Default);
-
 
         void RemoveWorkerContext()
         {
             lock (lockObj)
             {
                 workerContexts.Remove(workerContext); // Disposal unnecessary.
+                wakeSrc?.SetResult();
+                wakeSrc = null;
             }
         }
     }

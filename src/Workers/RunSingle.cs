@@ -51,7 +51,7 @@ public sealed class RunSingle<TWorker>(ILoggerFactory loggerFactory) : IWorkerPr
             started = true;
         }
 
-        _ = workerContext.Stopped.ContinueWith(stoppedEventSrc.SetFromTask, 
+        _ = workerContext.Stopped.ContinueWith(stoppedEventSrc.SetFromTask,
             CancellationToken.None, TaskContinuationOptions.RunContinuationsAsynchronously, TaskScheduler.Default);
     }
 

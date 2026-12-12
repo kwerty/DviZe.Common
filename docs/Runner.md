@@ -2,13 +2,21 @@
 
 A runner which executes and manages multiple workers of type `TWorker`.
 
-## Constructor
+## Constructors
 
 ```csharp
 public Runner(ILoggerFactory loggerFactory);
+public Runner(RunnerOptions options, ILoggerFactory loggerFactory);
 ```
 
 `loggerFactory` will be used to log any unhandled exceptions that occur when a worker is starting or stopping.
+
+### RunnerOptions
+
+| Property                  | Type      | Description
+| :--                       | :--       | :--
+| `MaxConcurrentWorkers`    | `int?`    | The maximum number of concurrent workers, or null for no limit.
+| `WaitWhenAtCapacity`      | `bool`    | Whether a start at capacity waits for a running worker to stop, rather than throwing.
 
 ## Members
 
@@ -20,11 +28,13 @@ public Task StartWorkerAsync(TWorker worker, CancellationToken cancellationToken
 
 Takes ownership of a worker, then asynchronously starts it.
 
-If the worker's `OnStartingAsync` runs synchronously, then this method returns synchronously.
+If the worker's `OnStartingAsync` runs synchronously, so does this method, unless it has to wait for capacity.
 
 If the worker's `OnStartingAsync` throws an exception, it will be thrown here.
 
-Throws `InvalidOperationException` if the provided worker is owned elsewhere.
+Waits for capacity if `WaitWhenAtCapacity` is set, or if a worker is stopping. Otherwise throws `InvalidOperationException` if the runner is at capacity.
+
+Throws `InvalidOperationException` if the worker is owned elsewhere.
 
 Throws `ObjectDisposedException` if this runner has been disposed.
 
