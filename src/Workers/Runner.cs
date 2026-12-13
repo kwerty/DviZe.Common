@@ -47,14 +47,14 @@ public sealed class Runner<TWorker> : IAsyncDisposable where TWorker : Worker
             {
                 ObjectDisposedException.ThrowIf(closed, this);
 
+                // Stopped workers are excluded since their removal lags behind the state change.
                 if (!options.MaxConcurrentWorkers.HasValue
-                    || workerContexts.Count < options.MaxConcurrentWorkers)
+                    || workerContexts.Count(x => x.State != WorkerState.Stopped) < options.MaxConcurrentWorkers)
                 {
                     workerContexts.Add(workerContext);
                     break;
                 }
-                else if (options.WaitWhenAtCapacity
-                    || workerContexts.Any(x => x.StoppingToken.IsCancellationRequested))
+                else if (options.WaitWhenAtCapacity)
                 {
                     wakeSrc ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                     wake = wakeSrc.Task;
@@ -78,6 +78,7 @@ public sealed class Runner<TWorker> : IAsyncDisposable where TWorker : Worker
             throw;
         }
 
+        // Stopped continues asynchronously, so removal lags behind the state change.
         _ = workerContext.Stopped.ContinueWith(_ => RemoveWorkerContext(),
             CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
 

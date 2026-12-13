@@ -32,7 +32,7 @@ If the worker's `OnStartingAsync` runs synchronously, so does this method, unles
 
 If the worker's `OnStartingAsync` throws an exception, it will be thrown here.
 
-Waits for capacity if `WaitWhenAtCapacity` is set, or if a worker is stopping. Otherwise throws `InvalidOperationException` if the runner is at capacity.
+Waits for capacity if `WaitWhenAtCapacity` is set. Otherwise throws `InvalidOperationException` if the runner is at capacity.
 
 Throws `InvalidOperationException` if the worker is owned elsewhere.
 

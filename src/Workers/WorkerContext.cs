@@ -80,6 +80,7 @@ public sealed class WorkerContext<TWorker> : WorkerContext, IAsyncDisposable whe
             try
             {
                 await Worker.OnStartingAsync(new WorkerStartingContext(Complete, resultSrc.Task, cancellationToken)).ConfigureAwait(false);
+                Complete();
             }
             catch (Exception ex)
             {
@@ -88,28 +89,39 @@ public sealed class WorkerContext<TWorker> : WorkerContext, IAsyncDisposable whe
                     if (resultSrc.Task.IsCompleted)
                     {
                         logger.LogCritical(ex, $"Unhandled exception; OnStartingAsync faulted, but {nameof(WorkerStartingContext.Complete)} has already been called.");
-                        return;
-                    }
-
-                    if (ex is OperationCanceledException)
-                    {
-                        Complete(cancel: true);
                     }
                     else
                     {
-                        Complete(ex);
-                    }
+                        if (ex is OperationCanceledException)
+                        {
+                            Complete(cancel: true);
+                        }
+                        else
+                        {
+                            Complete(ex);
+                        }
 
-                    throw;
+                        throw;
+                    }
                 }
             }
-
-            Complete();
 
             await resultSrc.Task.ConfigureAwait(false); // Runs synchronously.
         }
         finally
         {
+            lock (LockObj)
+            {
+                // A worker that fails to start does not immediately transition to Stopped.
+                // That happens here, once OnStartingAsync has finished executing.
+                if (!resultSrc.Task.IsCompletedSuccessfully)
+                {
+                    state = WorkerState.Stopped;
+                    startedEvtSrc.SetCanceled(CancellationToken.None);
+                    stoppedEvtSrc.SetCanceled(CancellationToken.None);
+                }
+            }
+
             doneSrc.SetResult();
         }
 
@@ -125,10 +137,7 @@ public sealed class WorkerContext<TWorker> : WorkerContext, IAsyncDisposable whe
                 if (exception != null
                     || cancel)
                 {
-                    state = WorkerState.Stopped;
                     _ = stoppingTokenSrc.CancelAsync();
-                    startedEvtSrc.SetCanceled(CancellationToken.None);
-                    stoppedEvtSrc.SetCanceled(CancellationToken.None);
 
                     if (exception != null)
                     {
