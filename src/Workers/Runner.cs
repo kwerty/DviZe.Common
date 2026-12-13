@@ -79,7 +79,7 @@ public sealed class Runner<TWorker> : IAsyncDisposable where TWorker : Worker
         }
 
         _ = workerContext.Stopped.ContinueWith(_ => RemoveWorkerContext(),
-            CancellationToken.None, TaskContinuationOptions.RunContinuationsAsynchronously, TaskScheduler.Default);
+            CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
 
         void RemoveWorkerContext()
         {

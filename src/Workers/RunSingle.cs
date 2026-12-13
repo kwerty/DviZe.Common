@@ -52,7 +52,7 @@ public sealed class RunSingle<TWorker>(ILoggerFactory loggerFactory) : IWorkerPr
         }
 
         _ = workerContext.Stopped.ContinueWith(stoppedEventSrc.SetFromTask,
-            CancellationToken.None, TaskContinuationOptions.RunContinuationsAsynchronously, TaskScheduler.Default);
+            CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
     }
 
     public IWorkerProvider<TWorker> Provider => this;
