@@ -2,6 +2,7 @@
 using Kwerty.DviZe.Threading;
 using Microsoft.Extensions.Logging;
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -11,7 +12,7 @@ namespace Kwerty.DviZe.Workers;
 /// Provides access to a shared worker of type <typeparamref name="TWorker"/>, which will be created
 /// and started on-demand, then stopped when there are no more users.
 /// </summary>
-public sealed class OnDemand<TWorker> : IWorkerProvider<TWorker>, IAsyncDisposable where TWorker : Worker
+public sealed class OnDemand<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)] TWorker> : IWorkerProvider<TWorker>, IAsyncDisposable where TWorker : Worker
 {
     readonly Lock lockObj = new();
     readonly OnDemandOptions options;
