@@ -9,6 +9,12 @@ public IEnumerable<Pair<TLeft, TRight>> PairWith<TLeft, TRight, TKey>(IEnumerabl
 Matches elements from the left and right sequences by comparing keys extracted via `leftKeySelector` and `rightKeySelector`.
 
 ```csharp
+public IEnumerable<Pair<TLeft, TRight>> PairWith<TLeft, TRight, TKey>(IEnumerable<TRight> right, Func<TLeft, TKey> leftKeySelector, Func<TRight, TKey> rightKeySelector, IEqualityComparer<TKey> keyComparer);
+```
+
+Matches elements by key, as above, comparing keys with `keyComparer`, or `EqualityComparer<TKey>.Default` where it's null.
+
+```csharp
 public IEnumerable<Pair<TLeft, TRight>> PairWith<TLeft, TRight>(IEnumerable<TRight> right, Func<TLeft, TRight, bool> comparer);
 ```
 

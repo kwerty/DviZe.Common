@@ -7,7 +7,13 @@ namespace Kwerty.DviZe.Linq;
 public static class PairWithExtensions
 {
     public static IEnumerable<Pair<TLeft, TRight>> PairWith<TLeft, TRight, TKey>(this IEnumerable<TLeft> left, IEnumerable<TRight> right, Func<TLeft, TKey> leftKeySelector, Func<TRight, TKey> rightKeySelector)
-        => PairWith(left, right, (l, r) => leftKeySelector(l).Equals(rightKeySelector(r)));
+        => PairWith(left, right, leftKeySelector, rightKeySelector, keyComparer: null);
+
+    public static IEnumerable<Pair<TLeft, TRight>> PairWith<TLeft, TRight, TKey>(this IEnumerable<TLeft> left, IEnumerable<TRight> right, Func<TLeft, TKey> leftKeySelector, Func<TRight, TKey> rightKeySelector, IEqualityComparer<TKey> keyComparer)
+    {
+        var comparer = keyComparer ?? EqualityComparer<TKey>.Default;
+        return PairWith(left, right, (l, r) => comparer.Equals(leftKeySelector(l), rightKeySelector(r)));
+    }
 
     public static IEnumerable<Pair<TLeft, TRight>> PairWith<TLeft, TRight>(this IEnumerable<TLeft> left, IEnumerable<TRight> right, Func<TLeft, TRight, bool> comparer)
     {
@@ -17,12 +23,13 @@ public static class PairWithExtensions
         {
             var didMatch = false;
 
-            foreach (var rightItem in remainingRight)
+            for (var i = 0; i < remainingRight.Count; i++)
             {
+                var rightItem = remainingRight[i];
                 if (comparer(leftItem, rightItem))
                 {
                     didMatch = true;
-                    remainingRight.Remove(rightItem);
+                    remainingRight.RemoveAt(i);
 
                     yield return new Pair<TLeft, TRight>
                     {
