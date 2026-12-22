@@ -53,7 +53,7 @@ public class MyWorker : Worker
 
     protected override async Task OnStartingAsync(WorkerStartingContext startingContext)
     {
-        // Simulate async init
+        // Simulate async init.
         await Task.Delay(50, startingContext.CancellationToken);
 
         backgroundTask = Task.Run(RunBackgroundTaskAsync, CancellationToken.None);
