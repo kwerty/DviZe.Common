@@ -79,10 +79,10 @@ public class MyWorker : Worker
 
     protected override async Task OnStoppingAsync()
     {
-        // Wait for the background task to stop (it is monitoring Context.StoppingToken)
+        // Wait for the background task to stop (it is monitoring Context.StoppingToken).
         await backgroundTask;
 
-        // Simulate async teardown
+        // Simulate async teardown.
         await Task.Delay(50, CancellationToken.None);
     }
 }
