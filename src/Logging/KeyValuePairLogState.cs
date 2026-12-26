@@ -12,14 +12,15 @@ public class KeyValuePairLogState(IReadOnlyList<KeyValuePair<string, object>> pa
     {
         if (computedPairs == null)
         {
-            computedPairs = [];
+            List<KeyValuePair<string, object>> newPairs = [];
 
             if (pairs != null)
             {
-                computedPairs.AddRange(pairs);
+                newPairs.AddRange(pairs);
             }
 
-            OnComputingKeyValuePairs(computedPairs);
+            OnComputingKeyValuePairs(newPairs);
+            computedPairs = newPairs;
         }
 
         return computedPairs;
@@ -37,5 +38,9 @@ public class KeyValuePairLogState(IReadOnlyList<KeyValuePair<string, object>> pa
     int IReadOnlyCollection<KeyValuePair<string, object>>.Count
         => GetKeyValuePairs().Count;
 
+    /// <summary>
+    /// Computes the log state's key/value pairs.
+    /// </summary>
+    /// <remarks>The result is cached, but may be computed more than once.</remarks>
     protected virtual void OnComputingKeyValuePairs(IList<KeyValuePair<string, object>> pairs) { }
 }
